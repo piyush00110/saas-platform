@@ -1,0 +1,190 @@
+/** Super Admin layout */
+
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { 
+  LayoutDashboard, 
+  Users, 
+  Store, 
+  Package, 
+  ShoppingBag, 
+  Settings, 
+  BarChart,
+  CreditCard,
+  Globe,
+  Shield,
+  Menu,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  Activity,
+} from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Avatar, AvatarFallback } from '@/components/ui/Avatar';
+import { DropdownMenu } from '@/components/ui/Dropdown';
+import { cn } from '@/lib/utils';
+
+const navigation = [
+  { name: 'Overview', href: '/super-admin', icon: LayoutDashboard },
+  { name: 'Users', href: '/super-admin/users', icon: Users },
+  { name: 'Stores', href: '/super-admin/stores', icon: Store },
+  { name: 'Plans', href: '/super-admin/plans', icon: Package },
+  { name: 'Orders', href: '/super-admin/orders', icon: ShoppingBag },
+  { name: 'Payments', href: '/super-admin/payments', icon: CreditCard },
+  { name: 'Domains', href: '/super-admin/domains', icon: Globe },
+  { name: 'Analytics', href: '/super-admin/analytics', icon: BarChart },
+  { name: 'Settings', href: '/super-admin/settings', icon: Settings },
+  { name: 'Audit Logs', href: '/super-admin/audit-logs', icon: Activity },
+];
+
+export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  
+  const user = { name: 'Super Admin', email: 'admin@shopflow.io' };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {sidebarOpen && (
+        <div 
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={cn(
+          'fixed left-0 top-0 z-50 h-screen bg-card border-r transition-all duration-300 lg:relative lg:z-auto',
+          collapsed ? 'w-16' : 'w-64'
+        )}
+      >
+        <div className={cn('flex h-16 items-center justify-between px-4 border-b', collapsed && 'justify-center')}>
+          <Link href="/super-admin" className="flex items-center gap-2 font-bold text-xl text-primary">
+            <Shield className="h-8 w-8" />
+            {!collapsed && <span>Super Admin</span>}
+          </Link>
+          {!collapsed && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setCollapsed(!collapsed)}
+              className="h-8 w-8"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+            </Button>
+          )}
+        </div>
+
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto" aria-label="Super admin navigation">
+          {navigation.map((item) => {
+            const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                className={cn(
+                  'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                )}
+              >
+                <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                {!collapsed && <span>{item.name}</span>}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className={cn('p-4 border-t', collapsed && 'justify-center')}>
+          <DropdownMenu
+            trigger={
+              <Button
+                variant="ghost"
+                className={cn('w-full justify-start gap-3', collapsed && 'justify-center px-2')}
+              >
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback>SA</AvatarFallback>
+                </Avatar>
+                {!collapsed && (
+                  <div className="flex-1 text-left min-w-0">
+                    <p className="text-sm font-medium truncate">{user.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                  </div>
+                )}
+              </Button>
+            }
+            items={[
+              { label: 'Profile', icon: <User className="h-4 w-4" />, onClick: () => {} },
+              { label: 'Settings', icon: <Settings className="h-4 w-4" />, onClick: () => {} },
+              { label: 'Logout', icon: <LogOut className="h-4 w-4" />, onClick: () => {}, dangerous: true },
+            ]}
+          />
+        </div>
+      </aside>
+
+      <button
+        className="lg:hidden fixed bottom-4 right-4 z-50"
+        onClick={() => setSidebarOpen(true)}
+        aria-label="Open menu"
+      >
+        <Button size="lg" className="rounded-full h-14 w-14 shadow-lg">
+          <Menu className="h-6 w-6" />
+        </Button>
+      </button>
+
+      <main
+        className={cn(
+          'lg:ml-64 transition-all duration-300 min-h-screen',
+          collapsed ? 'lg:ml-16' : ''
+        )}
+      >
+        <header className="sticky top-0 z-30 h-16 bg-background/95 backdrop-blur-sm border-b">
+          <div className="container h-full flex items-center justify-between px-4">
+            <div className="flex items-center gap-4">
+              <h1 className="text-xl font-semibold">
+                {navigation.find(n => pathname === n.href || pathname.startsWith(n.href + '/'))?.name || 'Super Admin'}
+              </h1>
+            </div>
+            
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" size="icon" className="relative">
+                <Activity className="h-5 w-5" />
+                <span className="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full" />
+              </Button>
+              
+              <div className="hidden sm:block w-px h-6 bg-border" />
+              
+              <DropdownMenu
+                trigger={
+                  <Button variant="ghost" className="gap-2">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback>SA</AvatarFallback>
+                    </Avatar>
+                    <span className="hidden sm:block">Super Admin</span>
+                  </Button>
+                }
+                items={[
+                  { label: 'Profile', icon: <User className="h-4 w-4" />, onClick: () => {} },
+                  { label: 'Settings', icon: <Settings className="h-4 w-4" />, onClick: () => {} },
+                  { label: 'Logout', icon: <LogOut className="h-4 w-4" />, onClick: () => {}, dangerous: true },
+                ]}
+              />
+            </div>
+          </div>
+        </header>
+
+        <div className="container py-6">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}
