@@ -14,7 +14,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID, JSONB
+from app.core.types import GUID as PG_UUID, JSONType as JSONB
 
 from app.core.database import Base
 
@@ -58,7 +58,7 @@ class PlatformPayment(Base):
     provider_payment_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True, index=True)
     provider_order_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     status: Mapped[PaymentStatus] = mapped_column(
-        Enum(PaymentStatus, name="payment_status", create_constraint=True),
+        Enum(PaymentStatus, values_callable=lambda e: [m.value for m in e], name="payment_status", create_constraint=True),
         default=PaymentStatus.PENDING,
         nullable=False,
         index=True,

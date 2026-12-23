@@ -16,7 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID, JSONB, INET
+from app.core.types import GUID as PG_UUID, JSONType as JSONB, INETType as INET
 
 from app.core.database import Base
 
@@ -81,19 +81,19 @@ class Order(Base):
     currency: Mapped[str] = mapped_column(String(3), default="INR", nullable=False)
     # Status
     order_status: Mapped[OrderStatus] = mapped_column(
-        Enum(OrderStatus, name="order_status", create_constraint=True),
+        Enum(OrderStatus, values_callable=lambda e: [m.value for m in e], name="order_status", create_constraint=True),
         default=OrderStatus.PENDING,
         nullable=False,
         index=True,
     )
     payment_status: Mapped[PaymentStatus] = mapped_column(
-        Enum(PaymentStatus, name="payment_status", create_constraint=True),
+        Enum(PaymentStatus, values_callable=lambda e: [m.value for m in e], name="payment_status", create_constraint=True),
         default=PaymentStatus.PENDING,
         nullable=False,
         index=True,
     )
     payment_mode: Mapped[Optional[PaymentMode]] = mapped_column(
-        Enum(PaymentMode, name="payment_mode", create_constraint=True),
+        Enum(PaymentMode, values_callable=lambda e: [m.value for m in e], name="payment_mode", create_constraint=True),
         nullable=True,
     )
     # Payment reference
@@ -132,7 +132,7 @@ class Order(Base):
     status_history: Mapped[List["OrderStatusHistory"]] = relationship(
         "OrderStatusHistory",
         back_populates="order",
-        lazy="dynamic",
+        lazy="selectin",
         order_by="OrderStatusHistory.created_at.desc()",
     )
     
@@ -163,11 +163,11 @@ class OrderStatusHistory(Base):
         index=True,
     )
     from_status: Mapped[Optional[OrderStatus]] = mapped_column(
-        Enum(OrderStatus, name="order_status_hist", create_constraint=False),
+        Enum(OrderStatus, values_callable=lambda e: [m.value for m in e], name="order_status_hist", create_constraint=False),
         nullable=True,
     )
     to_status: Mapped[OrderStatus] = mapped_column(
-        Enum(OrderStatus, name="order_status_hist_to", create_constraint=False),
+        Enum(OrderStatus, values_callable=lambda e: [m.value for m in e], name="order_status_hist_to", create_constraint=False),
         nullable=False,
     )
     changed_by: Mapped[Optional[UUID]] = mapped_column(

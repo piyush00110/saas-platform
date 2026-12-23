@@ -1,5 +1,7 @@
 """Settings service."""
-from typing import Optional, Dict, Any
+from datetime import datetime
+from typing import Optional, Dict, Any, List
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,7 +70,7 @@ class SettingsService:
             actor_id=actor_id,
             action="platform.settings.updated",
             entity_type="platform_settings",
-            entity_id=1,
+            entity_id=None,
             old_values=old_values,
             new_values=new_values,
         )

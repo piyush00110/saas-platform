@@ -13,7 +13,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID, JSONB
+from app.core.types import GUID as PG_UUID, JSONType as JSONB
 
 from app.core.database import Base
 

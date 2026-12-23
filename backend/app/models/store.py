@@ -9,6 +9,7 @@ from sqlalchemy import (
     Text,
     DateTime,
     Enum,
+    Integer,
     Boolean,
     ForeignKey,
     Index,
@@ -16,7 +17,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID, JSONB
+from app.core.types import GUID as PG_UUID, JSONType as JSONB
 
 from app.core.database import Base
 
@@ -63,7 +64,7 @@ class Store(Base):
         index=True,
     )
     domain_status: Mapped[DomainStatus] = mapped_column(
-        Enum(DomainStatus, name="domain_status", create_constraint=True),
+        Enum(DomainStatus, values_callable=lambda e: [m.value for m in e], name="domain_status", create_constraint=True),
         default=DomainStatus.PENDING,
         nullable=False,
     )
@@ -117,32 +118,32 @@ class Store(Base):
     categories: Mapped[List["Category"]] = relationship(
         "Category",
         back_populates="store",
-        lazy="dynamic",
+        lazy="selectin",
     )
     products: Mapped[List["Product"]] = relationship(
         "Product",
         back_populates="store",
-        lazy="dynamic",
+        lazy="selectin",
     )
     orders: Mapped[List["Order"]] = relationship(
         "Order",
         back_populates="store",
-        lazy="dynamic",
+        lazy="selectin",
     )
     coupons: Mapped[List["Coupon"]] = relationship(
         "Coupon",
         back_populates="store",
-        lazy="dynamic",
+        lazy="selectin",
     )
     analytics: Mapped[List["StoreAnalyticsDaily"]] = relationship(
         "StoreAnalyticsDaily",
         back_populates="store",
-        lazy="dynamic",
+        lazy="selectin",
     )
     staff: Mapped[List["StoreStaff"]] = relationship(
         "StoreStaff",
         back_populates="store",
-        lazy="dynamic",
+        lazy="selectin",
     )
     
     def __repr__(self) -> str:
@@ -198,7 +199,7 @@ class StoreStaff(Base):
     
     # Relationships
     store: Mapped["Store"] = relationship("Store", back_populates="staff", lazy="selectin")
-    user: Mapped["User"] = relationship("User", back_populates="store_staff_memberships", lazy="selectin")
+    user: Mapped["User"] = relationship("User", back_populates="store_staff_memberships", foreign_keys=[user_id], lazy="selectin")
     inviter: Mapped[Optional["User"]] = relationship("User", foreign_keys=[invited_by], lazy="selectin")
     
     # Constraints

@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     APP_NAME: str = "ShopFlow"
     APP_DESCRIPTION: str = "Launch your store in minutes"
     APP_VERSION: str = "0.1.0"
+    APP_URL: str = "http://localhost:3000"
+    ROOT_DOMAIN: str = "yourdomain.com"
     ENVIRONMENT: str = Field(default="development", pattern="^(development|staging|production)$")
     DEBUG: bool = False
     API_V1_PREFIX: str = "/api/v1"

@@ -14,7 +14,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID, JSONB
+from app.core.types import GUID as PG_UUID, JSONType as JSONB
 
 from app.core.database import Base
 
@@ -65,11 +65,11 @@ class Category(Base):
     # Relationships
     store: Mapped["Store"] = relationship("Store", back_populates="categories", lazy="selectin")
     parent: Mapped[Optional["Category"]] = relationship("Category", remote_side=[id], back_populates="children", lazy="selectin")
-    children: Mapped[List["Category"]] = relationship("Category", back_populates="parent", lazy="dynamic")
+    children: Mapped[List["Category"]] = relationship("Category", back_populates="parent", lazy="selectin")
     products: Mapped[List["Product"]] = relationship(
         "Product",
         back_populates="category",
-        lazy="dynamic",
+        lazy="selectin",
     )
     
     # Constraints

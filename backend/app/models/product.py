@@ -15,7 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID, JSONB
+from app.core.types import GUID as PG_UUID, JSONType as JSONB
 
 from app.core.database import Base
 
@@ -95,7 +95,7 @@ class Product(Base):
     images: Mapped[List["ProductImage"]] = relationship(
         "ProductImage",
         back_populates="product",
-        lazy="dynamic",
+        lazy="selectin",
         cascade="all, delete-orphan",
     )
     

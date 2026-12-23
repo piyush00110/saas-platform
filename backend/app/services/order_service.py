@@ -230,6 +230,8 @@ class OrderService:
             if product and product.track_inventory:
                 product.quantity += item["quantity"]
         
+        previous_status = order.order_status
+        
         # Update order
         order.order_status = OrderStatus.CANCELLED
         order.cancelled_at = datetime.utcnow()
@@ -239,7 +241,7 @@ class OrderService:
         # Create status history
         history = OrderStatusHistory(
             order_id=order.id,
-            from_status=order.order_status,
+            from_status=previous_status,
             to_status=OrderStatus.CANCELLED,
             changed_by=actor_id,
             note=reason,
@@ -271,7 +273,7 @@ class OrderService:
         customer_email: Optional[str] = None,
         date_from: Optional[datetime] = None,
         date_to: Optional[datetime] = None,
-    ) -> PaginatedResponse[Order]:
+    ) -> "PaginatedResponse[Order]":
         """List orders with filters."""
         query = select(Order).where(Order.store_id == store_id)
         

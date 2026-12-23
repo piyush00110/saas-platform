@@ -137,7 +137,7 @@ class PlanService:
         self,
         pagination: PaginationParams,
         active_only: bool = False,
-    ) -> PaginatedResponse[Plan]:
+    ) -> "PaginatedResponse[Plan]":
         """List plans with pagination."""
         query = select(Plan)
         

@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from typing import Optional, List
 from uuid import UUID
 
-from sqlalchemy import select, func, and_
+from sqlalchemy import select, func, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -41,8 +41,10 @@ class SubscriptionService:
                     Subscription.status.in_([SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING]),
                 )
             )
+            .order_by(Subscription.created_at.desc())
+            .limit(1)
         )
-        return result.scalar_one_or_none()
+        return result.scalars().first()
     
     async def create(
         self,
@@ -126,10 +128,11 @@ class SubscriptionService:
         
         # Update user role to store_admin if they own a store
         from app.services.user_service import UserService
+        from app.models.user import UserRole
         user_service = UserService(self.db)
         user = await user_service.get_by_id(subscription.user_id)
-        if user and user.role.value == "customer":
-            user.role = "store_admin"
+        if user and user.role == UserRole.CUSTOMER:
+            user.role = UserRole.STORE_ADMIN
         
         await self.db.flush()
         await self.db.refresh(subscription)
@@ -295,7 +298,7 @@ class SubscriptionService:
         pagination: PaginationParams,
         user_id: Optional[UUID] = None,
         status: Optional[SubscriptionStatus] = None,
-    ) -> PaginatedResponse[Subscription]:
+    ) -> "PaginatedResponse[Subscription]":
         """List subscriptions with filters."""
         query = select(Subscription).options(selectinload(Subscription.plan))
         

@@ -27,9 +27,30 @@ class RazorpayService:
         self.client = razorpay.Client(
             auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
         )
+        self.mock_mode = bool(
+            settings.DEV_MOCK_PAYMENTS
+            or not settings.RAZORPAY_KEY_ID
+            or "xxx" in settings.RAZORPAY_KEY_ID.lower()
+        )
     
     def create_order(self, data: RazorpayOrderCreate) -> Dict[str, Any]:
-        """Create Razorpay order."""
+        """Create Razorpay order (mocked in API testing mode)."""
+        if self.mock_mode:
+            import time
+            import uuid
+            return {
+                "id": f"order_mock_{uuid.uuid4().hex[:14]}",
+                "entity": "order",
+                "amount": data.amount,
+                "amount_paid": 0,
+                "amount_due": data.amount,
+                "currency": data.currency,
+                "receipt": data.receipt,
+                "status": "created",
+                "attempts": 0,
+                "created_at": int(time.time()),
+                "notes": data.notes or {},
+            }
         order_data = {
             "amount": data.amount,
             "currency": data.currency,
@@ -85,10 +106,11 @@ class PaymentService:
     async def create_payment_intent(self, data: PaymentIntentCreate, actor_id: Optional[UUID] = None) -> PlatformPayment:
         """Create payment intent."""
         # Create Razorpay order
+        receipt = str(data.order_id or data.subscription_id) if (data.order_id or data.subscription_id) else None
         razorpay_order = self.razorpay.create_order(RazorpayOrderCreate(
             amount=data.amount,
             currency=data.currency,
-            receipt=data.order_id or data.subscription_id,
+            receipt=receipt,
             notes=data.notes,
         ))
         
@@ -170,17 +192,24 @@ class PaymentService:
         payment.razorpay_payment_id = razorpay_payment_id
         payment.razorpay_signature = signature
         payment.processed_at = datetime.utcnow()
-        payment.payload_json = {**payment.payload_json, "webhook_payload": payment_entity}
+        old_payload = payment.payload_json or {}
+        payment.payload_json = {**old_payload, "webhook_payload": payment_entity}
         
         # If linked to order, update order
         if payment.order_id:
             await self._update_order_payment(payment.order_id, razorpay_payment_id, signature)
         
-        # If linked to subscription, activate
+        # If linked to subscription, activate (only if currently trialing/past due)
         if payment.subscription_id:
+            from app.models.subscription import SubscriptionStatus
             from app.services.subscription_service import SubscriptionService
             sub_service = SubscriptionService(self.db)
-            await sub_service.activate(payment.subscription_id)
+            subscription = await sub_service.get_by_id(payment.subscription_id)
+            if subscription and subscription.status in (
+                SubscriptionStatus.TRIALING,
+                SubscriptionStatus.PAST_DUE,
+            ):
+                await sub_service.activate(payment.subscription_id)
         
         await self.db.flush()
     
@@ -197,7 +226,8 @@ class PaymentService:
         
         if payment:
             payment.status = PaymentStatus.FAILED
-            payment.payload_json = {**payment.payload_json, "webhook_payload": payment_entity}
+            old_payload = payment.payload_json or {}
+            payment.payload_json = {**old_payload, "webhook_payload": payment_entity}
             await self.db.flush()
     
     async def _handle_order_paid(self, payment_entity: Dict[str, Any]) -> None:
@@ -223,6 +253,7 @@ class PaymentService:
         order = result.scalar_one_or_none()
         
         if order:
+            from app.models.order import OrderStatus
             order.payment_status = OrderPaymentStatus.PAID
             order.payment_id = razorpay_payment_id
             order.razorpay_payment_id = razorpay_payment_id
@@ -230,15 +261,15 @@ class PaymentService:
             order.updated_at = datetime.utcnow()
             
             # Update order status if pending
-            if order.order_status.value == "pending":
-                order.order_status = "confirmed"
+            if order.order_status == OrderStatus.PENDING:
+                order.order_status = OrderStatus.CONFIRMED
                 
                 # Create status history
                 from app.models.order import OrderStatusHistory
                 history = OrderStatusHistory(
                     order_id=order.id,
-                    from_status="pending",
-                    to_status="confirmed",
+                    from_status=OrderStatus.PENDING,
+                    to_status=OrderStatus.CONFIRMED,
                     note="Payment confirmed via Razorpay",
                 )
                 self.db.add(history)

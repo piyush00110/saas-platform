@@ -3,13 +3,13 @@ from datetime import datetime
 from typing import Optional, List
 from uuid import UUID
 
-from sqlalchemy import select, func, or_
+from sqlalchemy import select, func, or_, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import NotFoundError, ConflictError, ValidationError, DomainError
 from app.models.store import Store, StoreStaff, DomainStatus
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.schemas.store import StoreCreate, StoreUpdate, StoreThemeConfig, StoreSEOConfig, SubdomainCheck, CustomDomainRequest
 from app.schemas.base import PaginationParams, PaginatedResponse
 
@@ -81,8 +81,8 @@ class StoreService:
             owner_id=owner_id,
             name=data.name,
             slug=data.slug.lower(),
-            theme_config_json=data.theme_config_json.model_dump(),
-            seo_json=data.seo_json.model_dump(),
+            theme_config_json=data.theme_config_json.model_dump(mode="json"),
+            seo_json=data.seo_json.model_dump(mode="json"),
             currency=data.currency,
             timezone=data.timezone,
             locale=data.locale,
@@ -93,8 +93,8 @@ class StoreService:
         await self.db.refresh(store)
         
         # Update user role if needed
-        if owner.role.value == "customer":
-            owner.role = "store_admin"
+        if owner.role == UserRole.CUSTOMER:
+            owner.role = UserRole.STORE_ADMIN
         
         # Log audit
         from app.services.audit_service import AuditService
@@ -129,14 +129,9 @@ class StoreService:
             "maintenance_mode": store.maintenance_mode,
         }
         
-        update_data = data.model_dump(exclude_unset=True)
+        update_data = data.model_dump(exclude_unset=True, mode="json")
         
-        # Handle nested objects
-        if "theme_config_json" in update_data and isinstance(update_data["theme_config_json"], StoreThemeConfig):
-            update_data["theme_config_json"] = update_data["theme_config_json"].model_dump()
-        if "seo_json" in update_data and isinstance(update_data["seo_json"], StoreSEOConfig):
-            update_data["seo_json"] = update_data["seo_json"].model_dump()
-        
+        # Handle nested objects (kept as plain dicts after model_dump)
         for field, value in update_data.items():
             setattr(store, field, value)
         
@@ -304,7 +299,7 @@ class StoreService:
         owner_id: Optional[UUID] = None,
         is_live: Optional[bool] = None,
         search: Optional[str] = None,
-    ) -> PaginatedResponse[Store]:
+    ) -> "PaginatedResponse[Store]":
         """List stores with filters."""
         query = select(Store).options(selectinload(Store.owner), selectinload(Store.subscription))
         

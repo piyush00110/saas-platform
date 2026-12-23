@@ -25,10 +25,22 @@ from app.schemas.store import (
 )
 from app.schemas.base import PaginationParams, SortParams
 from app.services.store_service import StoreService
+from app.core.config import get_settings
 from app.models.store import DomainStatus
 
 
 router = APIRouter(prefix="/stores", tags=["Stores"])
+
+
+@router.post("/", response_model=StoreResponse, status_code=status.HTTP_201_CREATED)
+async def create_store(
+    data: StoreCreate,
+    current_user = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Create a store for the current user (claim a subdomain)."""
+    store_service = StoreService(db)
+    return await store_service.create(current_user.user_id, data, current_user.user_id)
 
 
 @router.get("/me", response_model=StoreResponse)
@@ -154,7 +166,16 @@ async def list_stores(
 ):
     """List all stores (super admin only)."""
     store_service = StoreService(db)
-    return await store_service.list_stores(pagination, owner_id, is_live, search)
+    result = await store_service.list_stores(pagination, owner_id, is_live, search)
+    return StoreListResponse(
+        stores=result.items,
+        total=result.total,
+        page=result.page,
+        per_page=result.per_page,
+        total_pages=result.total_pages,
+        has_next=result.has_next,
+        has_prev=result.has_prev,
+    )
 
 
 @router.get("/{store_id}", response_model=StoreResponse)
@@ -203,5 +224,4 @@ async def admin_activate_store(
 
 
 # Import settings
-from app.core.config import get_settings
 settings = get_settings()

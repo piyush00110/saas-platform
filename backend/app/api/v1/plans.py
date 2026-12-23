@@ -31,7 +31,16 @@ async def list_plans(
 ):
     """List all plans."""
     plan_service = PlanService(db)
-    return await plan_service.list_plans(pagination, active_only)
+    result = await plan_service.list_plans(pagination, active_only)
+    return PlanListResponse(
+        plans=result.items,
+        total=result.total,
+        page=result.page,
+        per_page=result.per_page,
+        total_pages=result.total_pages,
+        has_next=result.has_next,
+        has_prev=result.has_prev,
+    )
 
 
 @router.get("/active", response_model=PlanListResponse)

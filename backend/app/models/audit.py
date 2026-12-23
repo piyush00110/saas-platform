@@ -14,7 +14,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID, JSONB, INET
+from app.core.types import GUID as PG_UUID, JSONType as JSONB, INETType as INET
 
 from app.core.database import Base
 

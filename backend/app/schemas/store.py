@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional, Dict, Any, List
 from uuid import UUID
 
-from pydantic import BaseModel, Field, ConfigDict, HttpUrl
+from pydantic import BaseModel, Field, ConfigDict, HttpUrl, field_validator
 
 from app.models.store import DomainStatus
 
@@ -107,7 +107,19 @@ class SubdomainCheck(BaseModel):
 class CustomDomainRequest(BaseModel):
     """Custom domain request."""
     domain: str = Field(..., pattern=r"^([a-z0-9]+(-[a-z0-9]+)*\.)+[a-z]{2,}$")
-    
+
+    @field_validator("domain", mode="before")
+    @classmethod
+    def normalize_domain(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            value = value.strip().lower()
+            if value.startswith("https://"):
+                value = value[len("https://"):]
+            elif value.startswith("http://"):
+                value = value[len("http://"):]
+            value = value.rstrip("/")
+        return value
+
     @property
     def normalized_domain(self) -> str:
         return self.domain.lower().strip()

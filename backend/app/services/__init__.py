@@ -6,13 +6,12 @@ from app.services.store_service import StoreService
 from app.services.category_service import CategoryService
 from app.services.product_service import ProductService
 from app.services.order_service import OrderService
-from app.services.payment_service import PaymentService
+from app.services.payment_service import PaymentService, RazorpayService
 from app.services.coupon_service import CouponService
 from app.services.analytics_service import AnalyticsService
 from app.services.audit_service import AuditService
 from app.services.settings_service import SettingsService
 from app.services.email_service import EmailService
-from app.services.razorpay_service import RazorpayService
 
 __all__ = [
     "UserService",
@@ -23,10 +22,10 @@ __all__ = [
     "ProductService",
     "OrderService",
     "PaymentService",
+    "RazorpayService",
     "CouponService",
     "AnalyticsService",
     "AuditService",
     "SettingsService",
     "EmailService",
-    "RazorpayService",
 ]

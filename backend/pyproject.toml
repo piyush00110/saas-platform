@@ -9,40 +9,30 @@ description = "Multi-Tenant SaaS E-Commerce Platform Backend"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi==0.109.0",
-    "uvicorn[standard]==0.27.0",
-    "pydantic==2.5.3",
-    "pydantic-settings==2.1.0",
-    "pydantic-extra-types==2.4.0",
-    "sqlalchemy==2.0.25",
-    "asyncpg==0.29.0",
-    "alembic==1.13.1",
-    "supabase==2.3.4",
-    "python-jose[cryptography]==3.3.0",
-    "passlib[bcrypt]==1.7.4",
-    "python-multipart==0.0.6",
-    "email-validator==2.1.0.post1",
-    "razorpay==1.4.1",
-    "redis==5.0.1",
-    "httpx==0.26.0",
-    "python-dotenv==1.0.0",
-    "pytz==2023.3",
-    "python-dateutil==2.8.2",
-    "structlog==24.1.0",
-    "celery==5.3.6",
-    "sentry-sdk==1.39.1",
+    "fastapi==0.168.4",
+    "uvicorn[standard]==0.58.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "pydantic-extra-types==2.11.1",
+    "SQLAlchemy==2.1.10",
+    "asyncpg==0.32.0",
+    "alembic==1.20.1",
+    "aiosqlite==0.22.1",
+    "python-jose[cryptography]==3.5.0",
+    "passlib[bcrypt]==1.9.6",
+    "bcrypt==5.1.0",
+    "python-multipart==0.0.37",
+    "email-validator==2.4.0",
+    "razorpay==2.0.2",
+    "httpx==0.29.0",
+    "python-dotenv==1.2.4",
+    "structlog==26.1.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest==7.4.4",
-    "pytest-asyncio==0.23.3",
-    "pytest-cov==4.1.0",
-    "mypy==1.7.1",
-    "types-python-dateutil==2.8.19.12",
-    "ruff==0.1.14",
-    "black==23.12.1",
-    "isort==5.13.2",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
 ]
 
 [tool.ruff]
@@ -50,7 +40,7 @@ line-length = 100
 target-version = "py311"
 select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM", "T20", "PIE", "PT", "Q", "RSE", "RET", "ERA", "PTH", "PL", "TRY", "NPY", "TID", "ARG", "ASYNC", "LOG", "EXE"]
 ignore = ["E501", "B008", "C901"]
-per-file-ignores = {"tests/*": ["S101", "S106"]}
+per-file-ignores = {"tests/*" = ["S101", "S106"]}
 
 [tool.black]
 line-length = 100

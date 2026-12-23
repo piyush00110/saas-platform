@@ -54,7 +54,7 @@ class AuditService:
         action: Optional[str] = None,
         date_from: Optional[datetime] = None,
         date_to: Optional[datetime] = None,
-    ) -> PaginatedResponse[AuditLog]:
+    ) -> "PaginatedResponse[AuditLog]":
         """Get audit logs with filters."""
         query = select(AuditLog)
         
@@ -89,7 +89,7 @@ class AuditService:
         entity_type: str,
         entity_id: UUID,
         pagination: PaginationParams,
-    ) -> PaginatedResponse[AuditLog]:
+    ) -> "PaginatedResponse[AuditLog]":
         """Get audit history for a specific entity."""
         return await self.get_logs(
             pagination=pagination,

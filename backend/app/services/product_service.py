@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional, List
 from uuid import UUID
 
-from sqlalchemy import select, func, or_
+from sqlalchemy import select, func, or_, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -13,6 +13,24 @@ from app.models.category import Category
 from app.models.store import Store
 from app.schemas.product import ProductCreate, ProductUpdate, ProductVariant
 from app.schemas.base import PaginationParams, PaginatedResponse
+
+
+def _serialize_product_data(data: ProductCreate | ProductUpdate, exclude_unset: bool = False) -> dict:
+    """Dump product payload so JSON columns hold plain JSON-serializable values."""
+    dump = data.model_dump(exclude_unset=exclude_unset)
+    if "variants_json" in dump and dump["variants_json"] is not None:
+        variants = []
+        for variant in dump["variants_json"]:
+            if isinstance(variant, ProductVariant):
+                variants.append(variant.model_dump(mode="json"))
+            elif hasattr(variant, "model_dump"):
+                variants.append(variant.model_dump(mode="json"))
+            else:
+                variants.append(variant)
+        dump["variants_json"] = variants
+    if "images_json" in dump and dump["images_json"] is not None:
+        dump["images_json"] = [str(url) for url in dump["images_json"]]
+    return dump
 
 
 class ProductService:
@@ -73,9 +91,10 @@ class ProductService:
             if not category:
                 raise NotFoundError("Category", str(data.category_id))
         
+        product_data = _serialize_product_data(data)
         product = Product(
             store_id=store_id,
-            **data.model_dump(),
+            **product_data,
         )
         
         self.db.add(product)
@@ -123,7 +142,7 @@ class ProductService:
             "seo_json": product.seo_json,
         }
         
-        update_data = data.model_dump(exclude_unset=True)
+        update_data = _serialize_product_data(data, exclude_unset=True)
         
         # Check slug uniqueness if changed
         if "slug" in update_data:
@@ -172,15 +191,17 @@ class ProductService:
         if not product:
             raise NotFoundError("Product", str(product_id))
         
-        # Check for orders referencing this product
+        # Check for orders referencing this product (portable across PG & SQLite)
         from app.models.order import Order
         result = await self.db.execute(
-            select(Order).where(
-                Order.store_id == store_id,
-                Order.items_json.op("@>")([{"product_id": str(product_id)}])
-            ).limit(1)
+            select(Order.items_json).where(Order.store_id == store_id)
         )
-        if result.scalar_one_or_none():
+        product_key = str(product_id)
+        referenced = any(
+            isinstance(items, list) and any(str(item.get("product_id")) == product_key for item in items)
+            for items in result.scalars().all()
+        )
+        if referenced:
             # Soft delete - just deactivate
             product.is_active = False
             product.updated_at = datetime.utcnow()
@@ -209,7 +230,7 @@ class ProductService:
         is_featured: Optional[bool] = None,
         search: Optional[str] = None,
         low_stock: bool = False,
-    ) -> PaginatedResponse[Product]:
+    ) -> "PaginatedResponse[Product]":
         """List products with filters."""
         query = select(Product).where(Product.store_id == store_id)
         
@@ -342,7 +363,7 @@ class ProductService:
         max_price: Optional[int] = None,
         sort_by: str = "created_at",
         sort_order: str = "desc",
-    ) -> PaginatedResponse[Product]:
+    ) -> "PaginatedResponse[Product]":
         """Get public-facing products for storefront."""
         query = select(Product).where(
             Product.store_id == store_id,

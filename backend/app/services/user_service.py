@@ -47,6 +47,33 @@ class UserService:
         )
         return result.scalar_one_or_none()
     
+    async def create_user_with_status(
+        self,
+        email: str,
+        password: str,
+        name: str,
+        phone: Optional[str] = None,
+        status: UserStatus = UserStatus.PENDING_VERIFICATION,
+    ) -> User:
+        """Create a customer account with a specific status (used by signup)."""
+        existing = await self.get_by_email(email)
+        if existing:
+            raise ConflictError("Email already registered", details={"email": email})
+
+        user = User(
+            email=email,
+            password_hash=get_password_hash(password),
+            name=name,
+            phone=phone,
+            role=UserRole.CUSTOMER,
+            status=status,
+            email_verified_at=datetime.utcnow() if status == UserStatus.ACTIVE else None,
+        )
+        self.db.add(user)
+        await self.db.flush()
+        await self.db.refresh(user)
+        return user
+
     async def create(self, data: UserCreate, actor_id: Optional[UUID] = None) -> User:
         """Create a new user."""
         # Check if email exists
@@ -160,7 +187,7 @@ class UserService:
         role: Optional[UserRole] = None,
         status: Optional[UserStatus] = None,
         search: Optional[str] = None,
-    ) -> PaginatedResponse[User]:
+    ) -> "PaginatedResponse[User]":
         """List users with filters."""
         query = select(User)
         
@@ -267,14 +294,41 @@ class UserService:
         user.updated_at = datetime.utcnow()
         await self.db.flush()
     
-    async def request_password_reset(self, email: str) -> None:
-        """Request password reset (send email)."""
-        # Implementation would send email with reset token
-        # For now, just log
-        pass
+    async def reset_password(self, user_id: UUID, new_password: str) -> None:
+        """Reset password after validating a reset token."""
+        user = await self.get_by_id(user_id)
+        if not user:
+            raise NotFoundError("User", str(user_id))
+        
+        user.password_hash = get_password_hash(new_password)
+        user.failed_login_attempts = 0
+        user.locked_until = None
+        user.updated_at = datetime.utcnow()
+        await self.db.flush()
     
-    async def verify_email(self, token: str) -> bool:
-        """Verify email with token."""
-        # Implementation would verify token from email
-        # For now, return False
-        return False
+    async def request_password_reset(self, email: str) -> None:
+        """Request password reset (send email with reset link)."""
+        from app.core.config import get_settings
+        from app.core.security import create_password_reset_token
+        from app.services.email_service import EmailService
+        
+        user = await self.get_by_email(email)
+        if not user:
+            return
+        
+        settings = get_settings()
+        token = create_password_reset_token(user.id)
+        reset_url = f"{settings.APP_URL}/reset-password?token={token}"
+        await EmailService().send_password_reset(user.email, user.name, reset_url)
+    
+    async def verify_email(self, user_id: UUID) -> bool:
+        """Mark a user's email as verified and activate the account."""
+        user = await self.get_by_id(user_id)
+        if not user or user.status != UserStatus.PENDING_VERIFICATION:
+            return False
+        
+        user.status = UserStatus.ACTIVE
+        user.email_verified_at = datetime.utcnow()
+        user.updated_at = datetime.utcnow()
+        await self.db.flush()
+        return True

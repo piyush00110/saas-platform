@@ -1,6 +1,6 @@
 """Payment schemas."""
 from datetime import datetime
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from uuid import UUID
 
 from pydantic import BaseModel, Field, ConfigDict
@@ -140,6 +140,17 @@ class CouponResponse(CouponBase):
     usage_count: int
     created_at: datetime
     updated_at: datetime
+
+
+class CouponListResponse(BaseModel):
+    """Paginated coupon list response."""
+    coupons: List[CouponResponse]
+    total: int
+    page: int
+    per_page: int
+    total_pages: int
+    has_next: bool
+    has_prev: bool
 
 
 class CouponValidate(BaseModel):

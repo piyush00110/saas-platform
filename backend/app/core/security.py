@@ -75,6 +75,29 @@ def create_refresh_token(
     return encoded_jwt
 
 
+def create_typed_token(subject: str | UUID, token_type: str, expires_minutes: int = 60) -> str:
+    """Create a single-purpose JWT (email verification, password reset, etc.)."""
+    now = datetime.now(timezone.utc)
+    to_encode: Dict[str, Any] = {
+        "sub": str(subject),
+        "role": token_type,
+        "type": token_type,
+        "exp": now + timedelta(minutes=expires_minutes),
+        "iat": now,
+    }
+    return jwt.encode(to_encode, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
+
+
+def create_email_verification_token(subject: str | UUID) -> str:
+    """Create an email verification token (24h expiry)."""
+    return create_typed_token(subject, "email_verification", expires_minutes=24 * 60)
+
+
+def create_password_reset_token(subject: str | UUID) -> str:
+    """Create a password reset token (1h expiry)."""
+    return create_typed_token(subject, "password_reset", expires_minutes=60)
+
+
 def decode_token(token: str) -> Optional[Dict[str, Any]]:
     """Decode and validate a JWT token."""
     try:

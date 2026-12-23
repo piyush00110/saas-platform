@@ -15,7 +15,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID, JSONB
+from app.core.types import GUID as PG_UUID, JSONType as JSONB
 
 from app.core.database import Base
 
@@ -39,7 +39,7 @@ class Plan(Base):
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     price_inr: Mapped[int] = mapped_column(Integer, nullable=False)  # in paise
     billing_cycle: Mapped[PlanBillingCycle] = mapped_column(
-        Enum(PlanBillingCycle, name="plan_billing_cycle", create_constraint=True),
+        Enum(PlanBillingCycle, values_callable=lambda e: [m.value for m in e], name="plan_billing_cycle", create_constraint=True),
         default=PlanBillingCycle.MONTHLY,
         nullable=False,
     )
@@ -74,7 +74,7 @@ class Plan(Base):
     subscriptions: Mapped[List["Subscription"]] = relationship(
         "Subscription",
         back_populates="plan",
-        lazy="dynamic",
+        lazy="selectin",
     )
     
     def __repr__(self) -> str:

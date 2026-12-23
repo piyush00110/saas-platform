@@ -91,9 +91,9 @@ async def list_users(
     query = select(User)
     
     if role:
-        query = query.where(User.role == role)
+        query = query.where(User.role == UserRole(role))
     if status:
-        query = query.where(User.status == status)
+        query = query.where(User.status == UserStatus(status))
     if search:
         search_term = f"%{search}%"
         query = query.where(
@@ -198,7 +198,7 @@ async def update_user_status(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
-    user.status = status
+    user.status = UserStatus(status)
     user.updated_at = datetime.utcnow()
     await db.flush()
     
@@ -242,7 +242,7 @@ async def list_stores(
     
     # Enrich with owner info
     store_responses = []
-    for store in result.stores:
+    for store in result.items:
         owner = store.owner
         store_responses.append(StoreManagementResponse(
             id=store.id,
@@ -252,7 +252,7 @@ async def list_stores(
             domain_status=store.domain_status.value,
             owner_email=owner.email,
             owner_name=owner.name,
-            plan_name=store.subscription.plan.name if store.subscription else None,
+            plan_name=store.subscription.plan.name if (store.subscription and store.subscription.plan) else None,
             subscription_status=store.subscription.status.value if store.subscription else None,
             is_live=store.is_live,
             total_orders=store.total_orders,
@@ -420,7 +420,10 @@ async def add_reserved_slug(
 ):
     """Add reserved slug."""
     settings_service = SettingsService(db)
-    reserved = await settings_service.add_reserved_slug(slug, reason, current_user.user_id)
+    try:
+        reserved = await settings_service.add_reserved_slug(slug.lower(), reason, current_user.user_id)
+    except ValueError:
+        raise HTTPException(status_code=409, detail="Slug is already reserved")
     return {"slug": reserved.slug, "reason": reserved.reason}
 
 
@@ -476,8 +479,17 @@ async def get_audit_logs(
 ):
     """Get audit logs."""
     audit_service = AuditService(db)
-    return await audit_service.get_logs(
+    result = await audit_service.get_logs(
         pagination, actor_id, entity_type, entity_id, action, date_from, date_to
+    )
+    return AuditLogListResponse(
+        logs=result.items,
+        total=result.total,
+        page=result.page,
+        per_page=result.per_page,
+        total_pages=result.total_pages,
+        has_next=result.has_next,
+        has_prev=result.has_prev,
     )
 
 

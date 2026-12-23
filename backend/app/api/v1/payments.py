@@ -25,6 +25,7 @@ from app.schemas.payment import (
     CouponResponse,
     CouponValidate,
     CouponValidateResponse,
+    CouponListResponse,
 )
 from app.services.payment_service import PaymentService, RazorpayService
 from app.services.subscription_service import SubscriptionService
@@ -131,7 +132,7 @@ async def create_coupon(
     return await coupon_service.create(store_id, data, current_user.user_id)
 
 
-@router.get("/coupons", response_model=CouponValidateResponse)
+@router.get("/coupons", response_model=CouponListResponse)
 async def list_coupons(
     store_id: UUID = Depends(get_store_context),
     current_user = Depends(get_current_store_admin),
@@ -140,7 +141,16 @@ async def list_coupons(
     """List coupons for store."""
     coupon_service = CouponService(db)
     from app.schemas.base import PaginationParams
-    return await coupon_service.list_coupons(store_id, PaginationParams())
+    result = await coupon_service.list_coupons(store_id, PaginationParams())
+    return CouponListResponse(
+        coupons=result.items,
+        total=result.total,
+        page=result.page,
+        per_page=result.per_page,
+        total_pages=result.total_pages,
+        has_next=result.has_next,
+        has_prev=result.has_prev,
+    )
 
 
 @router.get("/coupons/{coupon_id}", response_model=CouponResponse)

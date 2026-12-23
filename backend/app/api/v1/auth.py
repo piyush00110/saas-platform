@@ -1,10 +1,20 @@
 """Auth API routes."""
+from typing import Optional
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, get_optional_user
-from app.core.security import create_access_token, create_refresh_token, decode_token, verify_token_type
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    create_email_verification_token,
+    decode_token,
+    verify_token_type,
+)
 from app.schemas.auth import (
     UserRegister,
     UserLogin,
@@ -52,11 +62,7 @@ async def register(
     
     # Send verification email
     email_service = EmailService()
-    verification_token = create_access_token(
-        subject=user.id,
-        role="email_verification",
-        expires_delta=None,
-    )
+    verification_token = create_email_verification_token(user.id)
     verification_url = f"{settings.APP_URL}/verify-email?token={verification_token}"
     await email_service.send_email_verification(user.email, user.name, verification_url)
     
@@ -173,7 +179,7 @@ async def reset_password(
     
     user_id = UUID(payload["sub"])
     user_service = UserService(db)
-    await user_service.change_password(user_id, "", data.password)  # Current password not needed for reset
+    await user_service.reset_password(user_id, data.password)
     
     return {"message": "Password reset successful"}
 

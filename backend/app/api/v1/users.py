@@ -16,6 +16,7 @@ from app.core.dependencies import (
 from app.schemas.user import UserCreate, UserUpdate, UserResponse, UserListResponse
 from app.schemas.base import PaginationParams, SortParams
 from app.services.user_service import UserService
+from app.core.security import create_access_token
 from app.models.user import UserRole, UserStatus
 
 
@@ -43,11 +44,7 @@ async def update_my_profile(
     user_service = UserService(db)
     # Users can only update their own profile (not role/status)
     safe_data = UserUpdate(
-        name=data.name,
-        phone=data.phone,
-        timezone=data.timezone,
-        locale=data.locale,
-        avatar_url=data.avatar_url,
+        **data.model_dump(exclude_unset=True, exclude={"role", "status"})
     )
     return await user_service.update(current_user.user_id, safe_data, current_user.user_id)
 
@@ -76,7 +73,16 @@ async def list_users(
 ):
     """List all users (super admin only)."""
     user_service = UserService(db)
-    return await user_service.list_users(pagination, role, status, search)
+    result = await user_service.list_users(pagination, role, status, search)
+    return UserListResponse(
+        users=result.items,
+        total=result.total,
+        page=result.page,
+        per_page=result.per_page,
+        total_pages=result.total_pages,
+        has_next=result.has_next,
+        has_prev=result.has_prev,
+    )
 
 
 @router.get("/{user_id}", response_model=UserResponse)

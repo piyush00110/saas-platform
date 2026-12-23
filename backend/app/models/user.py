@@ -14,7 +14,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from app.core.types import GUID as PG_UUID
 
 from app.core.database import Base
 
@@ -56,13 +56,13 @@ class User(Base):
         nullable=False,
     )
     role: Mapped[UserRole] = mapped_column(
-        Enum(UserRole, name="user_role", create_constraint=True),
+        Enum(UserRole, values_callable=lambda e: [m.value for m in e], name="user_role", create_constraint=True),
         default=UserRole.CUSTOMER,
         nullable=False,
         index=True,
     )
     status: Mapped[UserStatus] = mapped_column(
-        Enum(UserStatus, name="user_status", create_constraint=True),
+        Enum(UserStatus, values_callable=lambda e: [m.value for m in e], name="user_status", create_constraint=True),
         default=UserStatus.PENDING_VERIFICATION,
         nullable=False,
         index=True,
@@ -113,22 +113,23 @@ class User(Base):
         "Store",
         back_populates="owner",
         foreign_keys="Store.owner_id",
-        lazy="dynamic",
+        lazy="selectin",
     )
     store_staff_memberships: Mapped[List["StoreStaff"]] = relationship(
         "StoreStaff",
         back_populates="user",
-        lazy="dynamic",
+        foreign_keys="StoreStaff.user_id",
+        lazy="selectin",
     )
     subscriptions: Mapped[List["Subscription"]] = relationship(
         "Subscription",
         back_populates="user",
-        lazy="dynamic",
+        lazy="selectin",
     )
     payments: Mapped[List["PlatformPayment"]] = relationship(
         "PlatformPayment",
         back_populates="user",
-        lazy="dynamic",
+        lazy="selectin",
     )
     
     def __repr__(self) -> str:

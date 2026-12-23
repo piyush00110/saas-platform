@@ -4,7 +4,6 @@ from typing import Generic, TypeVar, Optional, List, Dict, Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field, ConfigDict
-from pydantic.generics import GenericModel
 
 
 class BaseSchema(BaseModel):
@@ -53,7 +52,7 @@ class FilterParams(BaseModel):
 T = TypeVar("T")
 
 
-class PaginatedResponse(GenericModel, Generic[T]):
+class PaginatedResponse(BaseModel, Generic[T]):
     """Paginated response wrapper."""
     items: List[T]
     total: int

@@ -65,6 +65,7 @@ class OrderUpdate(BaseModel):
     tracking_number: Optional[str] = None
     tracking_url: Optional[str] = None
     internal_note: Optional[str] = None
+    note: Optional[str] = None
 
 
 class OrderStatusUpdate(BaseModel):
@@ -80,6 +81,8 @@ class OrderResponse(OrderBase):
     id: UUID
     store_id: UUID
     order_number: str
+    # Request uses `items`; the ORM model persists the snapshot in `items_json`.
+    items: List[OrderItem] = Field(validation_alias="items_json")
     order_status: OrderStatus
     payment_status: PaymentStatus
     payment_id: Optional[str]

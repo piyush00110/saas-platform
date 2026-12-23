@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional, List
 from uuid import UUID
 
-from sqlalchemy import select, func, and_
+from sqlalchemy import select, func, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError, ConflictError, ValidationError
@@ -68,8 +68,8 @@ class CouponService:
             starts_at=data.starts_at or datetime.utcnow(),
             expires_at=data.expires_at,
             is_active=data.is_active,
-            applicable_products=data.applicable_products,
-            applicable_categories=data.applicable_categories,
+            applicable_products=[str(pid) for pid in data.applicable_products],
+            applicable_categories=[str(cid) for cid in data.applicable_categories],
         )
         
         self.db.add(coupon)
@@ -111,6 +111,10 @@ class CouponService:
         }
         
         update_data = data.model_dump(exclude_unset=True)
+        if "applicable_products" in update_data and update_data["applicable_products"] is not None:
+            update_data["applicable_products"] = [str(pid) for pid in update_data["applicable_products"]]
+        if "applicable_categories" in update_data and update_data["applicable_categories"] is not None:
+            update_data["applicable_categories"] = [str(cid) for cid in update_data["applicable_categories"]]
         
         # Validate discount value
         if "discount_type" in update_data or "discount_value" in update_data:
@@ -192,7 +196,8 @@ class CouponService:
         
         # Check applicable products/categories
         if coupon.applicable_products:
-            product_match = any(pid in coupon.applicable_products for pid in data.product_ids)
+            cart_ids = {str(pid) for pid in data.product_ids}
+            product_match = any(str(pid) in cart_ids for pid in coupon.applicable_products)
             if not product_match:
                 return CouponValidateResponse(valid=False, error="Coupon not applicable to cart items")
         
@@ -266,7 +271,7 @@ class CouponService:
         pagination: PaginationParams,
         is_active: Optional[bool] = None,
         search: Optional[str] = None,
-    ) -> PaginatedResponse[Coupon]:
+    ) -> "PaginatedResponse[Coupon]":
         """List coupons for store."""
         query = select(Coupon).where(
             or_(Coupon.store_id == store_id, Coupon.store_id.is_(None))

@@ -179,7 +179,7 @@ class CategoryService:
         parent_id: Optional[UUID] = None,
         is_active: Optional[bool] = None,
         search: Optional[str] = None,
-    ) -> PaginatedResponse[Category]:
+    ) -> "PaginatedResponse[Category]":
         """List categories with filters."""
         query = select(Category).where(Category.store_id == store_id)
         

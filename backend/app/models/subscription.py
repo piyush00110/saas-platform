@@ -15,7 +15,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from app.core.types import GUID as PG_UUID
 
 from app.core.database import Base
 
@@ -50,7 +50,7 @@ class Subscription(Base):
         nullable=False,
     )
     status: Mapped[SubscriptionStatus] = mapped_column(
-        Enum(SubscriptionStatus, name="subscription_status", create_constraint=True),
+        Enum(SubscriptionStatus, values_callable=lambda e: [m.value for m in e], name="subscription_status", create_constraint=True),
         default=SubscriptionStatus.TRIALING,
         nullable=False,
         index=True,

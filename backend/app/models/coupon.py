@@ -15,7 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID, JSONB, ARRAY
+from app.core.types import GUID as PG_UUID, JSONType as JSONB, ARRAY
 
 from app.core.database import Base
 
@@ -79,7 +79,7 @@ class Coupon(Base):
     usages: Mapped[List["CouponUsage"]] = relationship(
         "CouponUsage",
         back_populates="coupon",
-        lazy="dynamic",
+        lazy="selectin",
     )
     
     # Constraints

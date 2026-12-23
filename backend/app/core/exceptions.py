@@ -175,19 +175,20 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
 
 
 async def validation_exception_handler(request: Request, exc: ValidationError) -> JSONResponse:
-    """Handle Pydantic validation errors."""
+    """Handle custom validation errors raised by services."""
     logger.warning(
         "validation_exception",
         path=request.url.path,
-        errors=exc.errors(),
+        message=exc.message,
+        details=exc.details,
     )
     return JSONResponse(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         content={
             "error": {
                 "code": "VALIDATION_ERROR",
-                "message": "Invalid request data",
-                "details": {"errors": exc.errors()},
+                "message": exc.message,
+                "details": exc.details,
             }
         },
     )
